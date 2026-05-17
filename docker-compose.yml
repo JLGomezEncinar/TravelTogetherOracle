@@ -1,0 +1,54 @@
+services:
+  web:
+    image: tomee:jre25-Semeru-ubuntu-plus
+    ports:
+      - "8088:8080"
+      # Puerto para debug
+      - "5005:5005"
+
+    networks:
+      - app-network
+
+    volumes:
+      - ./target/viajesAPI-1.0-SNAPSHOT.war:/usr/local/tomee/webapps/travelTogether.war
+
+    environment:
+      # Config Oracle
+      - ORACLE_HOST=dbWeb
+      - ORACLE_PORT=1521
+      - ORACLE_DATABASE=VIAJES
+      - ORACLE_USER=viajero
+      - ORACLE_PASSWORD=admin
+
+      # Debug Java
+      - JAVA_TOOL_OPTIONS=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
+
+    depends_on:
+      - dbWeb
+
+  dbWeb:
+    image: gvenzl/oracle-free:23
+    container_name: OracleViajes
+
+    environment:
+      ORACLE_PASSWORD: root
+      ORACLE_DATABASE: VIAJES
+      APP_USER: viajero
+      APP_USER_PASSWORD: admin
+
+    ports:
+      - "1526:1521"
+
+    networks:
+      - app-network
+
+    volumes:
+      - dbWeb:/opt/oracle/oradata
+      - ./init.sql:/container-entrypoint-initdb.d/init.sql
+
+volumes:
+  dbWeb:
+
+networks:
+  app-network:
+    driver: bridge
